@@ -68,5 +68,5 @@
     "release-major": "release-script major --yes",
     "test:unit": "mocha \"test/unit/**/*.test.js\""
   },
-  "version": "2.0.10"
+  "version": "2.0.11"
 }
