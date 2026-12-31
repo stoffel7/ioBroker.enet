@@ -183,7 +183,7 @@
         "name": "If connected to eNet Gateway or Server",
         "type": "boolean",
         "read": true,
-        "write": true,
+        "write": false,
         "def": false
       },
       "native": {}
@@ -193,10 +193,10 @@
       "type": "state",
       "common": {
         "name": "eNet Server Counter ID",
-        "type": "number",
-        "role": "value",
+        "type": "string",
+        "role": "text",
         "read": true,
-        "write": true,
+        "write": false,
         "def": "0"
       },
       "native": {}
@@ -207,9 +207,9 @@
       "common": {
         "name": "eNet Server ICP",
         "type": "string",
-        "role": "value",
+        "role": "text",
         "read": true,
-        "write": true,
+        "write": false,
         "def": ""
       },
       "native": {}
@@ -220,9 +220,9 @@
       "common": {
         "name": "eNet Server Session ID",
         "type": "string",
-        "role": "value",
+        "role": "text",
         "read": true,
-        "write": true,
+        "write": false,
         "def": ""
       },
       "native": {}
@@ -233,7 +233,7 @@
       "common": {
         "name": "eNet Server request Events",
         "type": "boolean",
-        "role": "value",
+        "role": "switch",
         "read": true,
         "write": true,
         "def": false
