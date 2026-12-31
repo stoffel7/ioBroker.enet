@@ -12,7 +12,7 @@ const proxyquire = require('proxyquire').noCallThru();
  * @param {object} [config] Overrides for the offline configuration.
  * @param {{ITEMS: object[], LISTS: object[]} | null} [project] Project returned by the gateway.
  */
-function fixture(devicetype, config = {}, project = null) {
+async function fixture(devicetype, config = {}, project = null) {
     const requests = [];
     const commands = [];
     const states = new Map();
@@ -65,6 +65,9 @@ function fixture(devicetype, config = {}, project = null) {
         getState(id, callback) {
             callback(null, states.get(id));
         }
+        async getObjectAsync() {
+            return null;
+        }
         getObject(id, callback) {
             lookups.push(id);
             callback(null, { common: { role: id.endsWith('.LEVEL') ? 'level.dimmer' : 'switch' } });
@@ -81,14 +84,27 @@ function fixture(devicetype, config = {}, project = null) {
         https: transport('https'),
     });
     const { options } = start();
-    options.ready();
+    const ready = options.ready();
+    if (config.stopDuringStartup) {
+        options.unload(() => {});
+    }
+    await ready;
     return { options, states, subscriptions, commands, requests, lookups };
 }
 
 describe('Adapter lifecycle and connection modes', () => {
+    it('does not start the gateway if unloaded while updating metadata', async () => {
+        const { commands, subscriptions } = await fixture('Gateway', {
+            ip: 'gateway.invalid',
+            stopDuringStartup: true,
+        });
+        assert.deepEqual(commands, []);
+        assert.deepEqual(subscriptions, []);
+    });
+
     for (const mode of ['Gateway', 'Server']) {
-        it(`stays offline without a configured ${mode} and clears the connection on unload`, () => {
-            const { options, subscriptions, commands, requests, states } = fixture(mode);
+        it(`stays offline without a configured ${mode} and clears the connection on unload`, async () => {
+            const { options, subscriptions, commands, requests, states } = await fixture(mode);
             assert.deepEqual(subscriptions, ['*']);
             assert.deepEqual(commands, []);
             assert.deepEqual(requests, []);
@@ -100,13 +116,13 @@ describe('Adapter lifecycle and connection modes', () => {
         });
     }
 
-    it('requests the gateway project without starting a server login or issuing commands', () => {
-        const { commands, requests } = fixture('Gateway', { ip: 'gateway.invalid' });
+    it('requests the gateway project without starting a server login or issuing commands', async () => {
+        const { commands, requests } = await fixture('Gateway', { ip: 'gateway.invalid' });
         assert.deepEqual(commands, ['project']);
         assert.deepEqual(requests, []);
     });
 
-    it('keeps the gateway channel IDs and reports connection until unload', () => {
+    it('keeps the gateway channel IDs and reports connection until unload', async () => {
         const scenes = Array.from({ length: 16 }, (_, NUMBER) => ({ NUMBER, TYPE: 'SCENE' }));
         const project = {
             ITEMS: [
@@ -116,7 +132,7 @@ describe('Adapter lifecycle and connection modes', () => {
             ],
             LISTS: [],
         };
-        const { options, states, commands } = fixture('Gateway', { ip: 'gateway.invalid' }, project);
+        const { options, states, commands } = await fixture('Gateway', { ip: 'gateway.invalid' }, project);
         assert.deepEqual(states.get('info.connection'), { val: true, ack: true });
         assert.deepEqual(states.get('channel16.NAME'), { val: 'Desk', ack: true });
         assert.deepEqual(states.get('channel17.NAME'), { val: 'Hall', ack: true });
@@ -126,8 +142,8 @@ describe('Adapter lifecycle and connection modes', () => {
         assert.deepEqual(states.get('info.connection'), { val: false, ack: true });
     });
 
-    it('does not send acknowledged feedback back to the gateway', () => {
-        const { options, commands, lookups } = fixture('Gateway');
+    it('does not send acknowledged feedback back to the gateway', async () => {
+        const { options, commands, lookups } = await fixture('Gateway');
         options.stateChange('enet.0.channel16.LEVEL', { val: 63, ack: true });
         options.stateChange('enet.0.channel17.STATE', { val: true, ack: true });
         options.stateChange('enet.0.channel17.STATE', null);
@@ -136,8 +152,8 @@ describe('Adapter lifecycle and connection modes', () => {
         assert.deepEqual(commands, []);
     });
 
-    it('routes unacknowledged writes to the original switch and dimmer channels', () => {
-        const { options, commands } = fixture('Gateway');
+    it('routes unacknowledged writes to the original switch and dimmer channels', async () => {
+        const { options, commands } = await fixture('Gateway');
         options.stateChange('enet.0.channel17.STATE', { val: false, ack: false });
         options.stateChange('enet.0.channel16.LEVEL', { val: 0, ack: false });
         assert.deepEqual(commands, [
@@ -148,9 +164,9 @@ describe('Adapter lifecycle and connection modes', () => {
 
     for (const ssl of [false, true]) {
         const protocol = ssl ? 'https' : 'http';
-        it(`starts the Smart Home Server handshake using ${protocol} without opening a gateway`, () => {
+        it(`starts the Smart Home Server handshake using ${protocol} without opening a gateway`, async () => {
             const port = ssl ? 8443 : 8080;
-            const { options, commands, requests, lookups } = fixture('Server', {
+            const { options, commands, requests, lookups } = await fixture('Server', {
                 ip: 'server.invalid',
                 connection_type_ssl: ssl,
                 connection_port: port,

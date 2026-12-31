@@ -20,6 +20,7 @@ Control Jung/Gira eNet smarthome devices using the Jung/Gira eNet Mobile Gate Wi
   ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+- (tglynx) Correct information state metadata, keep CounterID as text and retain the writable requestEvents switch.
 - (copilot) Adapter requires node.js >= 22 now
 
 ### 2.0.10 (2025-06-29)

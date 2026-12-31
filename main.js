@@ -4,6 +4,7 @@
 
 'use strict';
 const utils = require('@iobroker/adapter-core');
+const migrateInfo = require('./lib/info');
 let adapter;
 const eNet = require(`${__dirname}/lib/enet`);
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -54,6 +55,7 @@ const HTTPRequest = (function () {
 })();
 
 function startAdapter(options) {
+    let unloaded = false;
     options = options || {};
     Object.assign(options, {
         name: 'enet',
@@ -100,6 +102,7 @@ function startAdapter(options) {
             }
         },
         unload: function (callback) {
+            unloaded = true;
             try {
                 eNetType = adapter.config.devicetype;
                 if (eNetType == 'Gateway') {
@@ -117,7 +120,11 @@ function startAdapter(options) {
                 callback();
             }
         },
-        ready: function () {
+        ready: async function () {
+            await migrateInfo(adapter);
+            if (unloaded) {
+                return;
+            }
             ConnectionType_SSL = adapter.config.connection_type_ssl;
             Connection_Port = adapter.config.connection_port;
             eNetType = adapter.config.devicetype;
@@ -169,7 +176,7 @@ function init_server() {
             adapter.setObjectNotExists('info.SessionID', {
                 _id: `${adapter.namespace}info.SessionID`,
                 type: 'state',
-                common: { name: 'eNet Server Session ID', type: 'string', role: 'value', read: true, write: true },
+                common: { name: 'eNet Server Session ID', type: 'string', role: 'text', read: true, write: false },
                 native: {},
             });
         }
@@ -180,21 +187,12 @@ function init_server() {
             adapter.setObjectNotExists('info.CounterID', {
                 _id: `${adapter.namespace}info.CounterID`,
                 type: 'state',
-                common: { name: 'eNet Server Counter ID', type: 'string', role: 'value', read: true, write: true },
+                common: { name: 'eNet Server Counter ID', type: 'string', role: 'text', read: true, write: false },
                 native: {},
             });
             adapter.setState('info.CounterID', '0', true);
         }
     });
-    /*	var tempRE = adapter.getState("info.requestEvents", function (err, state)
-	{
-		if (!state)
-		{
-			adapter.setObjectNotExists("info.requestEvents", {_id : adapter.namespace + "info.requestEvents", type: "state", common: {name: "eNet requestEvents", type: "string", role: "value", read: true, write: true},native: {}});
-			adapter.setState('info.requestEvents', true, {unit: ''});
-		}
-	});
-*/
 }
 
 function main() {
