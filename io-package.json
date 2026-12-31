@@ -3,12 +3,12 @@
     "tier": 2,
     "dependencies": [
       {
-        "js-controller": ">=5.0.19"
+        "js-controller": ">=6.0.11"
       }
     ],
     "globalDependencies": [
       {
-        "admin": ">=7.4.10"
+        "admin": ">=7.6.20"
       }
     ],
     "licenseInformation": {
@@ -140,7 +140,7 @@
     "readme": "https://github.com/Stoffel7/ioBroker.enet/blob/master/README.md",
     "loglevel": "info",
     "type": "iot-systems",
-    "compact": true,
+    "compact": false,
     "connectionType": "local",
     "dataSource": "poll",
     "adminUI": {
